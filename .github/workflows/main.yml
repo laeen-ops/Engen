@@ -1,0 +1,48 @@
+name: Extract a.zip
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract and remove archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ ! -f a.zip ]; then
+            echo "a.zip not found"
+            exit 1
+          fi
+
+          unzip -o a.zip -d .
+          rm -f a.zip
+          rm -rf a
+
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract a.zip into repository root"
+            git push
+          else
+            echo "No changes to commit"
+          fi
